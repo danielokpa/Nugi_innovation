@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Revokedtoken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique() @db.VarChar(255)
+  createdAt DateTime @default(now())
+}
+
+model Role {
+  id              Int    @id @default(autoincrement())
+  name            String @unique()
+  description     String @db.Text
+  users           User[] 
+  rolepermissions Rolepermission[]
+}
+
+model Rolepermission {
+  id         Int    @id @default(autoincrement())
+  role_id    Int
+  role       Role   @relation(fields: [role_id], references: [id])
+  permission String
+
+
+  @@unique([role_id, permission])
+}
+
+model User {
+  id                  Int                     @id @default(autoincrement())
+  fullname            String
+  email               String                  @unique()
+  password            String
+  roleId              Int
+  role                Role                    @relation(fields: [roleId], references: [id])
+  phone               String
+  address             String                  @db.VarChar(255)
+  profileImage        String?
+  isActive            Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  lastLogin           DateTime?
+  enrollments         Enrollment[]
+  assignments         Assignment[]
+  submissions         SubmittedAssignment[]
+  gradedAssignments   SubmittedAssignment[]   @relation("Grader")
+  reports             Report[]
+  reviewedReports     Report[]                @relation("Reviewer")
+  classesAttended     Attendance[]
+  attenendanceTaken   Attendance[]            @relation("Marker")
+}
+
+model Course {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  lessons       Int           
+  duration      String        
+  description   String        @db.Text
+  image         String?       @db.VarChar(255)
+  enrollments   Enrollment[]  
+  assignments   Assignment[]
+  reports       Report[]
+  Attendance    Attendance[]
+}
+
+model Enrollment {
+  id            String        @id @default(cuid())
+  course        Course        @relation(fields: [courseId], references: [id])
+  courseId      Int           
+  student       User          @relation(fields: [userId], references: [id])
+  userId        Int           
+  enrolledAt    DateTime      @default(now())
+  @@unique([courseId, userId])
+}
+
+model Assignment {
+  id                      String        @id @default(cuid())
+  title                   String        @db.VarChar(255)
+  description             String        @db.Text
+  file                    String        @db.VarChar(255)
+  dueDate                 DateTime      @db.Timestamp()
+  createdBy               Int           
+  teacher                 User          @relation(fields: [createdBy], references: [id])
+  course                  Course        @relation(fields: [courseId], references: [id])
+  courseId                Int     
+  submittedAssignments    SubmittedAssignment[]
+}
+
+model SubmittedAssignment {
+  id            String            @id @default(cuid())
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  assignmentId String
+  submittedBy   Int           
+  student       User              @relation(fields: [submittedBy], references: [id])
+  submittedAt   DateTime          @default(now())
+  answer        String?           @db.LongText()
+  file          String?           @db.VarChar(255)
+  grade         Int?        
+  gradedBy      Int?              
+  grader        User?             @relation("Grader", fields: [gradedBy], references: [id])
+  feedback      String?        
+  gradedAt      DateTime?
+  status        AssignmentStatus  @default(Not_Graded)
+}
+
+enum AssignmentStatus {
+  Graded
+  Not_Graded
+}
+
+model Report {
+  id            String             @id @default(cuid())
+  submittedBy   Int                
+  user          User               @relation(fields: [submittedBy], references: [id])
+  submittedFor  Int                
+  course        Course             @relation(fields: [submittedFor], references: [id])
+  workDone      String             @db.LongText()
+  ongoingWork   String             @db.LongText()
+  problemsFaced String             @db.LongText()
+  submittedAt   DateTime           @default(now())
+  status        ReportStatus       @default(Submitted)
+  feedback      String?            @db.LongText()
+  reviewedBy    Int?               
+  reviewer      User?              @relation("Reviewer", fields: [reviewedBy], references: [id])
+  reviewedAt    DateTime?
+}
+
+enum ReportStatus {
+  Submitted
+  Reviewed
+}
+
+model Attendance {
+  id          String              @id @default(cuid())
+  markedBy    Int                 
+  markedFor   Int  
+  attended    Int               
+  marker      User                @relation("Marker", fields: [markedBy], references: [id])
+  student     User                @relation(fields: [markedFor], references: [id])
+  course      Course              @relation(fields: [attended], references: [id])
+  markedAt    DateTime            @default(now())
+  status      AttendanceStatus    @default(Present)
+}
+
+enum AttendanceStatus {
+  Present
+  Absent
+}
