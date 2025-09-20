@@ -6,7 +6,7 @@ import { RevokedTokenRepository } from '../RevokedToken/revoked.repository';
 
 
 @Injectable()
-export class Auth_tService {
+export class Auth_Service {
     constructor(private readonly userRepository: UserRepository, private readonly revokedTokenRepository: RevokedTokenRepository) {}
 
   async login(email: string, password: string) {
